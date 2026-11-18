@@ -55,7 +55,7 @@ class Store {
 
   // ---- adding -------------------------------------------------------------
 
-  addText({ text, html, rtf, app }) {
+  addText({ text, html, rtf, app, label }) {
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return null;
     const rich = {
       html: html && html.length <= MAX_RICH ? html : undefined,
@@ -63,8 +63,13 @@ class Store {
     };
     return this._upsert(
       sha('text', text),
-      () => ({ kind: 'text', text, ...rich, app }),
-      (it) => Object.assign(it, rich, app ? { app } : {})
+      () => ({ kind: 'text', text, ...rich, app, ...(label ? { label } : {}) }),
+      (it) => {
+        Object.assign(it, rich, app ? { app } : {});
+        // A clip copied again by hand loses the label another program gave it.
+        if (label) it.label = label;
+        else delete it.label;
+      }
     );
   }
 
@@ -185,7 +190,7 @@ class Store {
     let hay = this._hay.get(item);
     if (hay === undefined) {
       const body = item.kind === 'text' ? item.text : item.kind === 'file' ? item.files.join('\n') : 'image';
-      hay = `${body}\n${item.app?.name || ''}`.toLowerCase();
+      hay = `${body}\n${item.app?.name || ''}\n${item.label || ''}`.toLowerCase();
       this._hay.set(item, hay);
     }
     return hay;
@@ -200,6 +205,7 @@ class Store {
       pinned: !!item.pinned,
       count: item.count || 1,
       app: item.app?.name || '',
+      label: item.label || '',
     };
     if (item.kind === 'text') {
       s.preview = previewOf(item.text, terms.length ? this._haystack(item).indexOf(terms[0]) : -1);

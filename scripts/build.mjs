@@ -85,7 +85,7 @@ const [appDir] = await packager({
   icon: icon || undefined,
   overwrite: true,
   asar: false, // the clipboard helper script is run from disk by osascript
-  ignore: [/^\/(test|scripts|dist|node_modules)($|\/)/, /^\/\.git/, /^\/README\.md$/, /^\/src\/debug\.js$/, /^\/package-lock\.json$/],
+  ignore: [/^\/(test|scripts|dist|node_modules|mcp)($|\/)/, /^\/\.git/, /^\/README\.md$/, /^\/src\/debug\.js$/, /^\/package-lock\.json$/],
   extendInfo: { LSUIElement: true }, // menu bar app: no Dock icon
 });
 const built = path.join(appDir, 'ClipStack.app');

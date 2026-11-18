@@ -7,6 +7,7 @@ const { spawn, execFile } = require('child_process');
 const { fileURLToPath, pathToFileURL } = require('url');
 const { Store } = require('./store');
 const shortcut = require('./shortcut');
+const inbox = require('./inbox');
 
 // A separate data folder (used for testing) also gives a separate instance.
 if (process.env.CLIPSTACK_DATA_DIR) app.setPath('userData', path.resolve(process.env.CLIPSTACK_DATA_DIR));
@@ -63,6 +64,9 @@ let readyAt = 0;
 let selfWriteAt = 0;
 let sticky = false; // debug: keep the panel open when it loses focus
 let menuTimer;
+let inboxWatcher;
+let inboxTimer;
+let inboxPoll;
 
 // ---- settings -------------------------------------------------------------
 
@@ -138,6 +142,37 @@ async function startFallbackWatcher() {
 }
 
 // Clips are recorded one at a time, in the order they were copied.
+// ---- clips added by other programs ------------------------------------------
+// Programs such as the MCP server in mcp/server.js add clips by dropping small
+// files into <data dir>/inbox (see src/inbox.js). They never touch the
+// clipboard, and they are added even while recording is paused, because pausing
+// is about what you copy.
+
+function drainInbox() {
+  try {
+    inbox.drain(app.getPath('userData'), (clip) =>
+      store.addText({ text: clip.text, label: clip.label || undefined, app: { name: clip.source } })
+    );
+  } catch (err) {
+    console.error('inbox:', err);
+  }
+}
+
+function startInbox() {
+  const dir = inbox.inboxDir(app.getPath('userData'));
+  inbox.ensureDir(dir);
+  drainInbox();
+  const soon = () => {
+    clearTimeout(inboxTimer);
+    inboxTimer = setTimeout(drainInbox, 50);
+  };
+  try {
+    inboxWatcher = fs.watch(dir, soon);
+    inboxWatcher.on('error', () => {});
+  } catch {}
+  inboxPoll = setInterval(drainInbox, 5000); // in case a change notice is missed
+}
+
 let recording = Promise.resolve();
 function record(meta) {
   recording = recording.then(() => ingest(meta)).catch((err) => console.error('ClipStack: could not record a clip:', err));
@@ -515,7 +550,7 @@ function setHotkey(accel) {
 // ---- messages from the panel ----------------------------------------------
 
 function itemDetail(item) {
-  const d = { id: item.id, kind: item.kind, ts: item.ts, firstTs: item.firstTs, count: item.count || 1, pinned: !!item.pinned, app: item.app?.name || '' };
+  const d = { id: item.id, kind: item.kind, ts: item.ts, firstTs: item.firstTs, count: item.count || 1, pinned: !!item.pinned, app: item.app?.name || '', label: item.label || '' };
   if (item.kind === 'text') {
     d.text = item.text.slice(0, DETAIL_CHARS);
     d.chars = item.text.length;
@@ -604,6 +639,8 @@ app.on('window-all-closed', () => {}); // lives in the menu bar
 app.on('before-quit', () => {
   quitting = true;
   clearInterval(fallbackTimer);
+  clearInterval(inboxPoll);
+  if (inboxWatcher) inboxWatcher.close();
   if (helper) helper.kill();
   if (store) store.flush();
 });
@@ -627,6 +664,7 @@ app.whenReady().then(() => {
   tray.setToolTip('ClipStack');
   buildMenu();
   startWatcher();
+  startInbox();
   readyAt = Date.now();
   if (app.isPackaged) showPanelUnlessOpenedAtLogin();
 

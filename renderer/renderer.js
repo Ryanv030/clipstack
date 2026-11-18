@@ -117,6 +117,7 @@ function renderList() {
       pin.innerHTML = ICONS.pin.replace('<svg', '<svg class="pin"');
       meta.append(pin.firstChild);
     }
+    if (item.label) meta.append(el('span', 'label', item.label));
     meta.append(el('span', '', ago(item.ts)));
     if (i < 9) meta.append(el('span', 'key', `⌘${i + 1}`));
     row.append(meta);
@@ -244,7 +245,7 @@ async function renderPreview() {
   const sameDay = when.toDateString() === new Date().toDateString();
   const time = when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const stamp = sameDay ? `Today ${time}` : `${when.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`;
-  const parts = [d.app ? `From ${d.app}` : null, stamp, ...facts, d.count > 1 ? `copied ${d.count}×` : null, d.pinned ? 'pinned' : null];
+  const parts = [d.app ? `From ${d.app}` : null, d.label || null, stamp, ...facts, d.count > 1 ? `copied ${d.count}×` : null, d.pinned ? 'pinned' : null];
   meta.textContent = parts.filter(Boolean).join('  ·  ');
 }
 

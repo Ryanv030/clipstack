@@ -252,6 +252,16 @@ mark {
   color: var(--sel-muted);
 }
 
+.row .label {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 .row .pin {
   width: 11px;
   height: 11px;

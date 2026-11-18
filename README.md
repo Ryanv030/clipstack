@@ -25,6 +25,29 @@ ClipStack also has a clipboard icon in the menu bar with the same controls. On a
 MacBook with a notch, macOS hides menu bar icons that do not fit, so you may not
 see it; everything is reachable from Settings in the history window.
 
+## Letting AI agents add clips (MCP)
+
+`mcp/server.js` is a small MCP server, with no dependencies, that lets an AI
+agent such as Claude Code add text to your ClipStack history: a command to run,
+a drafted message, a URL. It cannot read your history or your clipboard, and it
+does not replace what you have copied; the clip just shows up in the history,
+marked with where it came from and a short label, ready to paste.
+
+    claude mcp add clipstack -s user -- node /path/to/clipstack/mcp/server.js
+
+The server tells the agent to use it on its own whenever it gives you text you
+will paste somewhere else, so you do not have to ask. In Claude Code, choose
+"don't ask again" the first time it asks to use `clipboard_add`, or add
+`mcp__clipstack__clipboard_add` to `permissions.allow` in
+`~/.claude/settings.json`.
+
+Clips added this way go through a drop folder: the server writes one small file
+per clip into `~/Library/Application Support/ClipStack/inbox`, and the app adds
+it to the history and deletes the file. If ClipStack is not running, the clips
+wait there until it starts. They are added even while recording is paused,
+because pausing is about what you copy. Set `CLIPSTACK_SOURCE` to change the
+name shown (default "Claude").
+
 ## Privacy
 
 ClipStack is built to keep your clipboard on your Mac. It is not a vault: read
@@ -46,6 +69,9 @@ the limits below before trusting it with secrets.
 - **You can stop or wipe it.** "Pause Recording" in the menu bar stops recording
   entirely, **⌘D** deletes one clip, and "Clear History…" deletes everything
   except pinned clips.
+- **Agents can add, not read.** The MCP server only writes into the drop folder
+  (and reads `settings.json` to name your shortcut). Nothing from your history
+  is ever sent to an agent.
 - **Clips are treated as untrusted text.** The panel only ever shows them as plain
   text, in a sandboxed page that cannot load anything from the internet.
 
@@ -58,6 +84,9 @@ the limits below before trusting it with secrets.
 - **Skipping secrets is best-effort.** It depends on the source app marking the
   clip, or on one of the listed apps being in front. A password or key copied
   from a terminal, a web page or a chat is recorded like anything else.
+- **Any program running as you can add clips** by writing to the drop folder,
+  the same way it could edit the history file. Added clips are marked with the
+  name the program gives, which it can make up.
 - **Recent clips are visible on screen.** The menu bar menu lists the last 8
   clips and the panel shows the whole history, which matters when sharing your
   screen.
@@ -68,7 +97,7 @@ the limits below before trusting it with secrets.
 ## Building
 
     npm install
-    npm test                # history and shortcut tests
+    npm test                # history, shortcut, drop folder and MCP tests
     npm start               # run from source
     npm run setup-signing   # once, optional: see below
     npm run build           # build ClipStack.app and install it into ~/Applications
@@ -102,6 +131,8 @@ readable only by your account. Delete it to go back to ad hoc signing.
   bar icon, the shortcut and the panel, and presses ⌘V after putting a clip back.
 - `renderer/` is the panel. Clip contents are only ever shown as plain text.
 - `src/shortcut.js` checks and names keyboard shortcuts.
+- `src/inbox.js` writes and collects clips in the drop folder; `mcp/server.js`
+  is the MCP server that uses it. The server is not part of the built app.
 - `scripts/clip.jxa.js` is a test helper that saves the clipboard to disk, sets
   known test clips, and restores the original.
 - `src/debug.js` is a development aid: when run from source with
