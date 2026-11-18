@@ -12,6 +12,9 @@
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l4.5 4.5" /></svg>
         <input id="q" type="text" placeholder="Search clipboard history" autocomplete="off" spellcheck="false" aria-label="Search clipboard history" />
         <span id="count"></span>
+        <button id="gear" title="Settings (⌘,)" aria-label="Settings" tabindex="-1">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /><circle cx="7" cy="5.5" r="1.9" /><circle cx="13" cy="10" r="1.9" /><circle cx="8.5" cy="14.5" r="1.9" /></svg>
+        </button>
       </header>
       <nav id="filters" aria-label="Filter by type"></nav>
       <main>
@@ -21,6 +24,14 @@
           <div id="pv-meta"></div>
         </section>
         <div id="empty" hidden></div>
+        <div id="settings" hidden>
+          <div class="set-head">
+            <span class="set-heading">Settings</span>
+            <button class="btn" id="settings-done">Done</button>
+          </div>
+          <div id="settings-rows"></div>
+          <div class="set-foot" id="settings-foot"></div>
+        </div>
         <div id="recorder" hidden>
           <div class="rec-title">Press the keys you want to open ClipStack with</div>
           <div class="rec-keys" id="rec-keys"></div>

@@ -90,9 +90,25 @@ const [appDir] = await packager({
 });
 const built = path.join(appDir, 'ClipStack.app');
 
-// Sign for this Mac only (no developer account needed), so macOS will run it.
-execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', built], { stdio: 'inherit' });
-console.log(`Built ${built}`);
+// Sign the app so macOS will run it (no developer account needed).
+// With the identity from `npm run setup-signing`, every build counts as the same
+// app, so permissions granted to it survive rebuilds. Without it the app is
+// signed ad hoc, and each build looks like a new app to macOS.
+const signingDir = path.join(os.homedir(), 'Library', 'Application Support', 'ClipStack Signing');
+const keychain = path.join(signingDir, 'signing.keychain-db');
+let identity = '-';
+let keychainArgs = [];
+if (fs.existsSync(keychain)) {
+  const password = fs.readFileSync(path.join(signingDir, 'password'), 'utf8').trim();
+  execFileSync('/usr/bin/security', ['unlock-keychain', '-p', password, keychain]);
+  const found = execFileSync('/usr/bin/security', ['find-identity', '-p', 'codesigning', keychain], { encoding: 'utf8' }).match(/\b[0-9A-F]{40}\b/);
+  if (found) {
+    identity = found[0];
+    keychainArgs = ['--keychain', keychain];
+  }
+}
+execFileSync('/usr/bin/codesign', ['--force', '--deep', '--timestamp=none', '--sign', identity, ...keychainArgs, built], { stdio: ['ignore', 'ignore', 'inherit'] });
+console.log(`Built ${built} (${identity === '-' ? 'ad hoc signature: run "npm run setup-signing" once to keep permissions across rebuilds' : 'signed with the ClipStack Local Signing identity'})`);
 
 if (install) {
   const dest = path.join(os.homedir(), 'Applications', 'ClipStack.app');

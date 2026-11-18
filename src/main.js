@@ -551,6 +551,31 @@ function registerIpc() {
     hotkey: hotkeyLabel(settings.hotkey),
   }));
   ipcMain.handle('clip:openAccessibility', () => openAccessibility());
+  ipcMain.handle('clip:settings', () => ({
+    hotkey: hotkeyLabel(settings.hotkey),
+    hotkeyWords: shortcut.words(settings.hotkey),
+    autoPaste: settings.autoPaste,
+    canAutoPaste: canAutoPaste(),
+    paused: settings.paused,
+    canOpenAtLogin: app.isPackaged,
+    openAtLogin: app.isPackaged && app.getLoginItemSettings().openAtLogin,
+    total: store.items.length,
+    pinned: store.items.filter((x) => x.pinned).length,
+    version: app.getVersion(),
+  }));
+  ipcMain.handle('clip:set', (_e, key, value) => {
+    if (key === 'autoPaste' || key === 'paused') {
+      settings[key] = !!value;
+      saveSettings();
+    } else if (key === 'openAtLogin' && app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: !!value });
+    }
+    scheduleMenu();
+  });
+  ipcMain.handle('clip:recordShortcut', () => startShortcutRecording());
+  ipcMain.handle('clip:clear', () => store.clear({ keepPinned: true }));
+  ipcMain.handle('clip:quit', () => app.quit());
+  ipcMain.handle('clip:openDataFolder', () => shell.openPath(app.getPath('userData')));
   ipcMain.handle('clip:setHotkey', (_e, accel) => setHotkey(String(accel || '').slice(0, 60)));
   ipcMain.handle('clip:cancelHotkey', () => stopShortcutRecording());
 }

@@ -6,9 +6,11 @@ paste any earlier clip back with a couple of keys.
 
 ## Using it
 
-- **⇧⌘V** opens the history by default. To use other keys: menu bar icon → Shortcut →
-  Record a Different Shortcut…, then press them. Opening the app again from Alfred,
-  Spotlight or Finder also shows the history.
+- **⇧⌘V** (Shift + Command + V) opens the history by default. Opening the app again
+  from Alfred, Spotlight or Finder also shows it.
+- The sliders button at the top right of the history, or **⌘,**, opens Settings:
+  change the shortcut (press any combination you like), turn automatic paste on or
+  off, pause recording, open at login, clear the history, quit.
 - Type to search. **↑ ↓** move, **↵** pastes the selected clip into the app you were in.
 - **⌘1 – ⌘9** paste one of the first nine clips directly. Clicking a clip pastes it too.
 - **⇧↵** pastes as plain text, **⌥↵** copies without pasting.
@@ -18,6 +20,10 @@ paste any earlier clip back with a couple of keys.
 Pasting for you needs one macOS permission: System Settings → Privacy &
 Security → Accessibility → turn on ClipStack. Without it, choosing a clip only
 copies it and you press ⌘V yourself.
+
+ClipStack also has a clipboard icon in the menu bar with the same controls. On a
+MacBook with a notch, macOS hides menu bar icons that do not fit, so you may not
+see it; everything is reachable from Settings in the history window.
 
 ## Privacy
 
@@ -62,13 +68,30 @@ the limits below before trusting it with secrets.
 ## Building
 
     npm install
-    npm test          # history storage tests
-    npm start         # run from source
-    npm run build     # build ClipStack.app and install it into ~/Applications
+    npm test                # history and shortcut tests
+    npm start               # run from source
+    npm run setup-signing   # once, optional: see below
+    npm run build           # build ClipStack.app and install it into ~/Applications
 
-The app is signed for this Mac only. After every rebuild macOS treats it as a
-new app for the Accessibility permission: remove ClipStack from that list and
+**Signing.** The app is signed on your Mac, with no developer account. By default
+the signature is ad hoc, which means macOS treats every rebuild as a different
+app: after each one you have to remove ClipStack from the Accessibility list and
 add it again.
+
+`npm run setup-signing` avoids that. It creates a signing certificate used only
+for ClipStack, in its own keychain file under
+`~/Library/Application Support/ClipStack Signing/` (your login keychain is not
+touched). Builds signed with it all count as the same app, so the permission
+survives rebuilds. The first build after setting it up still needs the
+permission granted once:
+
+    tccutil reset Accessibility local.clipstack.app
+
+then turn automatic paste on again from Settings.
+
+The trade-off: anything that can read that folder can sign a program macOS will
+accept as ClipStack, including its Accessibility permission. The folder is
+readable only by your account. Delete it to go back to ad hoc signing.
 
 ## How it works
 
@@ -78,6 +101,7 @@ add it again.
 - `src/main.js` reads the clip, saves it through `src/store.js`, owns the menu
   bar icon, the shortcut and the panel, and presses ⌘V after putting a clip back.
 - `renderer/` is the panel. Clip contents are only ever shown as plain text.
+- `src/shortcut.js` checks and names keyboard shortcuts.
 - `scripts/clip.jxa.js` is a test helper that saves the clipboard to disk, sets
   known test clips, and restores the original.
 - `src/debug.js` is a development aid: when run from source with

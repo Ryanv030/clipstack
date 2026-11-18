@@ -326,6 +326,98 @@ function cycleFilter(step) {
   setFilter(FILTERS[(i + step + FILTERS.length) % FILTERS.length][0]);
 }
 
+// ---- settings -------------------------------------------------------------
+
+let settingsOpen = false;
+
+function openSettings() {
+  if (state.recording) return;
+  settingsOpen = true;
+  $('#settings').hidden = false;
+  q.disabled = true;
+  return renderSettings();
+}
+
+function closeSettings() {
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  $('#settings').hidden = true;
+  q.disabled = false;
+  q.focus();
+  refreshStatus();
+  refresh({ keep: true });
+}
+
+async function renderSettings({ confirmClear = false, focus = null } = {}) {
+  const s = await api.settings();
+  if (!settingsOpen) return;
+  const rows = $('#settings-rows');
+  rows.replaceChildren();
+
+  const button = (label, onClick, cls = '') => {
+    const b = el('button', `btn ${cls}`.trim(), label);
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const toggle = (name, on, key) => {
+    const b = el('button', on ? 'switch on' : 'switch');
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', String(on));
+    b.setAttribute('aria-label', name);
+    b.dataset.key = key;
+    b.addEventListener('click', async () => {
+      await api.set(key, !on);
+      renderSettings({ focus: key });
+    });
+    return b;
+  };
+  const row = (title, detail, controls, warn = false) => {
+    const r = el('div', 'set-row');
+    const text = el('div', 'set-text');
+    text.append(el('div', 'set-title', title));
+    if (detail) text.append(el('div', warn ? 'set-detail warn' : 'set-detail', detail));
+    const box = el('div', 'set-controls');
+    box.append(...controls);
+    r.append(text, box);
+    rows.append(r);
+  };
+
+  row('Shortcut that opens ClipStack', `${s.hotkeyWords}  (${s.hotkey})`, [button('Change…', () => api.recordShortcut())]);
+
+  const needsPermission = s.autoPaste && !s.canAutoPaste;
+  row(
+    'Paste into the app automatically',
+    needsPermission ? 'Not working yet: macOS has to allow ClipStack under Accessibility. Until then, choosing a clip only copies it.' : 'Choosing a clip pastes it where you were typing. When off, it is only copied.',
+    [...(needsPermission ? [button('Open System Settings…', () => api.openAccessibility())] : []), toggle('Paste into the app automatically', s.autoPaste, 'autoPaste')],
+    needsPermission
+  );
+  row('Pause recording', s.paused ? 'Paused: nothing you copy is being saved.' : 'Turn on to stop saving what you copy.', [toggle('Pause recording', s.paused, 'paused')], s.paused);
+  if (s.canOpenAtLogin) row('Open at login', 'Start ClipStack when you log in to this Mac.', [toggle('Open at login', s.openAtLogin, 'openAtLogin')]);
+
+  const unpinned = s.total - s.pinned;
+  if (confirmClear) {
+    row(`Delete ${unpinned.toLocaleString()} clip${unpinned === 1 ? '' : 's'}?`, 'This cannot be undone.', [
+      button('Delete', async () => {
+        await api.clear();
+        renderSettings();
+      }, 'danger'),
+      button('Cancel', () => renderSettings()),
+    ], true);
+  } else {
+    row('Clear history', `${s.total.toLocaleString()} clip${s.total === 1 ? '' : 's'} saved${s.pinned ? `, ${s.pinned} pinned. Pinned clips are kept.` : '.'}`, [
+      button('Clear…', () => renderSettings({ confirmClear: true }), unpinned ? '' : 'plain'),
+    ]);
+  }
+  row('Quit ClipStack', 'Stops recording until you open it again.', [button('Quit', () => api.quit())]);
+
+  const foot = $('#settings-foot');
+  foot.replaceChildren(el('span', '', `ClipStack ${s.version}. Your history stays on this Mac.`), button('Show data folder', () => api.openDataFolder(), 'plain'));
+  if (focus) rows.querySelector(`[data-key="${focus}"]`)?.focus();
+}
+
+$('#gear').addEventListener('click', () => (settingsOpen ? closeSettings() : openSettings()));
+$('#settings-done').addEventListener('click', closeSettings);
+
 // ---- recording a new shortcut ---------------------------------------------
 
 const MOD_SYMBOLS = [
@@ -404,6 +496,18 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('keydown', (e) => {
   if (state.recording) return recordKey(e);
   const cmd = e.metaKey && !e.ctrlKey && !e.altKey;
+  if (cmd && e.key === ',') {
+    e.preventDefault();
+    return settingsOpen ? closeSettings() : openSettings();
+  }
+  if (settingsOpen) {
+    // Tab, Space and Return work the controls; only esc is handled here.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSettings();
+    }
+    return;
+  }
   if (e.key === 'ArrowDown' || (e.ctrlKey && e.key === 'n')) {
     e.preventDefault();
     select(cmd ? state.items.length - 1 : state.sel + 1);
@@ -480,6 +584,7 @@ api.onRecordShortcut((current) => startRecording(current));
 
 api.onShown(() => {
   if (state.recording) stopRecording();
+  if (settingsOpen) closeSettings();
   q.value = '';
   state.query = '';
   state.filter = 'all';
@@ -489,7 +594,10 @@ api.onShown(() => {
   q.focus();
 });
 
-api.onChanged(() => refresh({ keep: true }));
+api.onChanged(() => {
+  if (settingsOpen) renderSettings();
+  else refresh({ keep: true });
+});
 
 renderFilters();
 refreshStatus();
