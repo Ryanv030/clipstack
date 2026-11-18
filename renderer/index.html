@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file:" />
+    <title>ClipStack</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l4.5 4.5" /></svg>
+        <input id="q" type="text" placeholder="Search clipboard history" autocomplete="off" spellcheck="false" aria-label="Search clipboard history" />
+        <span id="count"></span>
+      </header>
+      <nav id="filters" aria-label="Filter by type"></nav>
+      <main>
+        <ul id="list" role="listbox" aria-label="Clips"></ul>
+        <section id="preview" aria-live="polite">
+          <div id="pv-body"></div>
+          <div id="pv-meta"></div>
+        </section>
+        <div id="empty" hidden></div>
+        <div id="recorder" hidden>
+          <div class="rec-title">Press the keys you want to open ClipStack with</div>
+          <div class="rec-keys" id="rec-keys"></div>
+          <div class="rec-msg" id="rec-msg"></div>
+          <div class="rec-foot" id="rec-foot"></div>
+        </div>
+      </main>
+      <footer id="hints"></footer>
+    </div>
+    <script src="renderer.js"></script>
+  </body>
+</html>
