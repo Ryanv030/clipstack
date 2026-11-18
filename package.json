@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Local clipboard history for macOS: hotkey popup, search, paste back.",
   "main": "src/main.js",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",

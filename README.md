@@ -19,15 +19,45 @@ Pasting for you needs one macOS permission: System Settings → Privacy &
 Security → Accessibility → turn on ClipStack. Without it, choosing a clip only
 copies it and you press ⌘V yourself.
 
-## What it keeps, and where
+## Privacy
 
-- Up to 1,000 clips and 150 images, oldest dropped first; pinned clips stay.
-- Stored in `~/Library/Application Support/ClipStack` (`history.json`, `images/`,
-  `settings.json`), readable only by your user account. Nothing is sent anywhere.
-- Not recorded: anything a password manager marks as hidden, and anything copied
-  while 1Password, Passwords, Keychain Access or Bitwarden is in front. Add other
-  apps under `ignoreBundleIds` in `settings.json`. "Pause Recording" in the menu
-  stops recording entirely.
+ClipStack is built to keep your clipboard on your Mac. It is not a vault: read
+the limits below before trusting it with secrets.
+
+**What it does**
+
+- **Nothing leaves the Mac.** The app's code makes no network requests. There is
+  no account, sync, analytics, crash reporting or auto-update.
+- **History is private to your macOS account.** It lives in
+  `~/Library/Application Support/ClipStack` (`history.json`, `images/`,
+  `settings.json`), in a folder and files only your user can read.
+- **It keeps a bounded amount.** Up to 1,000 clips and 150 images, oldest dropped
+  first; pinned clips stay until you unpin or delete them.
+- **Hidden clips are skipped.** Anything a password manager marks as concealed or
+  temporary is not recorded, and neither is anything copied while 1Password,
+  Passwords, Keychain Access or Bitwarden is in front. Add other apps under
+  `ignoreBundleIds` in `settings.json`.
+- **You can stop or wipe it.** "Pause Recording" in the menu bar stops recording
+  entirely, **⌘D** deletes one clip, and "Clear History…" deletes everything
+  except pinned clips.
+- **Clips are treated as untrusted text.** The panel only ever shows them as plain
+  text, in a sandboxed page that cannot load anything from the internet.
+
+**What it does not do**
+
+- **History is not encrypted.** Any program running as you can read the history
+  file and the saved images, and backups such as Time Machine include them.
+- **Clips do not expire.** A token or one-time code you copied stays until 1,000
+  newer clips push it out or you delete it.
+- **Skipping secrets is best-effort.** It depends on the source app marking the
+  clip, or on one of the listed apps being in front. A password or key copied
+  from a terminal, a web page or a chat is recorded like anything else.
+- **Recent clips are visible on screen.** The menu bar menu lists the last 8
+  clips and the panel shows the whole history, which matters when sharing your
+  screen.
+- **Automatic paste needs the Accessibility permission**, which lets an app send
+  key presses. ClipStack uses it for one thing: pressing ⌘V after you choose a
+  clip. Without the permission it only copies.
 
 ## Building
 
@@ -50,3 +80,11 @@ add it again.
 - `renderer/` is the panel. Clip contents are only ever shown as plain text.
 - `scripts/clip.jxa.js` is a test helper that saves the clipboard to disk, sets
   known test clips, and restores the original.
+- `src/debug.js` is a development aid: when run from source with
+  `CLIPSTACK_DEBUG_PORT` set, it opens a control server on this machine only,
+  with no password, that can read the history. It is off by default and is left
+  out of the built app.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
